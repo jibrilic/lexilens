@@ -1,0 +1,60 @@
+@font-face {
+    font-family: 'OpenDyslexic';
+    /* Updated to look for your .otf file! */
+    src: url('OpenDyslexic-Regular.otf') format('opentype');
+}
+
+body {
+    font-family: Arial, sans-serif;
+    padding: 20px;
+    background-color: #f0f0f0;
+    text-align: center; 
+}
+
+.video-wrapper {
+    position: relative;
+    display: inline-block; 
+}
+
+#webcam {
+    display: block;
+    max-width: 800px;
+    width: 100%;
+    height: auto;
+    background-color: #000;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+#overlayCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    cursor: pointer; 
+}
+
+.controls {
+    margin-top: 20px;
+}
+
+#freezeBtn {
+    background-color: #007bff;
+    color: white;
+    font-size: 18px;
+    font-weight: bold;
+    padding: 15px 30px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    transition: background-color 0.2s;
+}
+
+#freezeBtn:hover {
+    background-color: #0056b3;
+}
+
+#freezeBtn:disabled {
+    background-color: #cccccc;
+    cursor: not-allowed;
+}
