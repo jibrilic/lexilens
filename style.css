@@ -30,6 +30,8 @@ body {
     position: absolute;
     top: 0;
     left: 0;
+    width: 100%;  /* NEW: Forces canvas to shrink with the video */
+    height: 100%; /* NEW: Forces canvas to shrink with the video */
     cursor: pointer; 
 }
 

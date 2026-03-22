@@ -12,7 +12,6 @@ let isProcessing = false;
 let isFrozen = false; 
 let currentLines = [];
 
-// --- HEURISTIC ALGORITHM ---
 function cleanOCRText(rawText) {
     let cleaned = rawText
         .replace(/\|/g, 'I')
@@ -35,11 +34,9 @@ function cleanOCRText(rawText) {
     return validWords.join(' ').trim();
 }
 
-// --- INITIALIZATION (Now with Font Loading Guarantees!) ---
 async function initOCR() {
     statusText.innerText = "Loading Dyslexia-friendly fonts...";
 
-    // NEW: Force the JavaScript to wait until the font is fully downloaded and ready!
     try {
         await document.fonts.load('16px "OpenDyslexic"');
         await document.fonts.ready;
@@ -50,7 +47,6 @@ async function initOCR() {
     statusText.innerText = "Loading AI engine...";
     worker = await Tesseract.createWorker('eng');
     
-    // AI TUNING: THE WHITELIST
     await worker.setParameters({
         tessedit_char_whitelist: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,!?-\' '
     });
@@ -124,18 +120,15 @@ async function processFrame() {
 function drawOverlay() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    const scaleX = canvas.clientWidth / video.videoWidth;
-    const scaleY = canvas.clientHeight / video.videoHeight;
-
     currentLines.forEach(line => {
         const cleanText = cleanOCRText(line.text);
 
-        // Confidence threshold set to 65 to prevent jitter
         if (line.confidence > 65 && cleanText !== "") { 
-            const x = line.bbox.x0 * scaleX;
-            const y = line.bbox.y0 * scaleY;
-            const width = (line.bbox.x1 - line.bbox.x0) * scaleX;
-            const height = (line.bbox.y1 - line.bbox.y0) * scaleY;
+            // We use the raw coordinates now! No double scaling.
+            const x = line.bbox.x0;
+            const y = line.bbox.y0;
+            const width = line.bbox.x1 - line.bbox.x0;
+            const height = line.bbox.y1 - line.bbox.y0;
 
             ctx.fillStyle = 'rgba(253, 246, 227, 0.95)'; 
             
@@ -147,13 +140,16 @@ function drawOverlay() {
             ctx.lineWidth = 1;
             ctx.stroke();
 
-            const fontSize = Math.floor(height * 0.75);
+            const fontSize = Math.floor(height * 0.7); // Slightly smaller to fit bounds
             ctx.font = `${fontSize}px 'OpenDyslexic', sans-serif`;
             ctx.fillStyle = '#222222'; 
-            ctx.textBaseline = 'top';
+            
+            // NEW: Center the text vertically to stop the bottom from cutting off
+            ctx.textBaseline = 'middle'; 
             ctx.letterSpacing = "2px"; 
 
-            ctx.fillText(cleanText, x + 4, y + 4, width - 8); 
+            // Draw it perfectly in the vertical middle of the box
+            ctx.fillText(cleanText, x + 4, y + (height / 2)); 
             ctx.letterSpacing = "0px";
         }
     });
@@ -161,20 +157,22 @@ function drawOverlay() {
 
 canvas.addEventListener('click', (event) => {
     const rect = canvas.getBoundingClientRect();
-    const clickX = event.clientX - rect.left;
-    const clickY = event.clientY - rect.top;
-
-    const scaleX = canvas.clientWidth / video.videoWidth;
-    const scaleY = canvas.clientHeight / video.videoHeight;
+    
+    // We need to map the screen click back up to the raw video resolution
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    
+    const clickX = (event.clientX - rect.left) * scaleX;
+    const clickY = (event.clientY - rect.top) * scaleY;
 
     currentLines.forEach(line => {
         const cleanText = cleanOCRText(line.text);
         if (cleanText === "") return;
 
-        const lX = line.bbox.x0 * scaleX;
-        const lY = line.bbox.y0 * scaleY;
-        const lWidth = (line.bbox.x1 - line.bbox.x0) * scaleX;
-        const lHeight = (line.bbox.y1 - line.bbox.y0) * scaleY;
+        const lX = line.bbox.x0;
+        const lY = line.bbox.y0;
+        const lWidth = line.bbox.x1 - line.bbox.x0;
+        const lHeight = line.bbox.y1 - line.bbox.y0;
 
         if (clickX >= lX && clickX <= lX + lWidth &&
             clickY >= lY && clickY <= lY + lHeight) {
